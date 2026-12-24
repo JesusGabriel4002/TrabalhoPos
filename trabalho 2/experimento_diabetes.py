@@ -255,6 +255,7 @@ def otimizar_hiperparametros(
         orient="records",
         force_ascii=False,
         indent=2,
+        double_precision=15,  # com o padrão (10), var_smoothing=1e-11 vira 0.0
     )
     return melhores
 
