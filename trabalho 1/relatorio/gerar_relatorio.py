@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from fpdf import FPDF
 from sklearn.ensemble import RandomForestClassifier
@@ -12,9 +11,8 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-ROOT = Path(__file__).resolve().parent.parent
-DADOS = ROOT / "dados"
-FIGURAS = Path(__file__).resolve().parent / "figuras"
+from gerar_figuras import DADOS, FEATURES_CLASSIFICACAO, FIGURAS, RANDOM_STATE
+
 OUTPUT = Path(__file__).resolve().parent / "relatorio_tecnico.pdf"
 FONT_DIR = Path(r"C:\Windows\Fonts")
 
@@ -43,24 +41,17 @@ class RelatorioPDF(FPDF):
 
 
 def gerar_confusion_matrix_fig(df):
-    feature_cols = [
-        "gols", "assistencias", "xG", "passes_prog", "pct_passes",
-        "desarmes", "interceptacoes", "bloqueios", "cortes",
-        "chutes", "chutes_gol", "defesas_gk", "pct_defesas", "clean_sheets",
-        "idade", "amarelos", "vermelhos", "jogos",
-        "posicao_enc", "liga_enc", "avaliacao_fotmob",
-    ]
-    X = df[feature_cols].fillna(0)
+    X = df[FEATURES_CLASSIFICACAO].fillna(0)
     y = df["target"]
     # Mesmos 5 folds da tabela de métricas: ninguém é previsto por um modelo que já o viu
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     modelos = {
         "Random Forest": RandomForestClassifier(
-            n_estimators=100, class_weight="balanced", random_state=42
+            n_estimators=100, class_weight="balanced", random_state=RANDOM_STATE
         ),
         "Regressão Logística": LogisticRegression(
-            class_weight="balanced", max_iter=1000, random_state=42
+            class_weight="balanced", max_iter=1000, random_state=RANDOM_STATE
         ),
     }
     for ax, (nome, modelo) in zip(axes, modelos.items()):

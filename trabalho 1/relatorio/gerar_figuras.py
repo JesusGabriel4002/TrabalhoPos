@@ -9,15 +9,25 @@ from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "dados"
 FIGURAS = Path(__file__).resolve().parent / "figuras"
 RANDOM_STATE = 42
 
-plt.style.use("seaborn-v0_8-whitegrid")
-sns.set_palette("husl")
+FEATURES_CLUSTER = [
+    "minutos", "gols", "assistencias", "xG", "passes_prog", "pct_passes",
+    "desarmes", "interceptacoes", "cortes", "chutes", "chutes_gol",
+    "defesas_gk", "clean_sheets", "idade", "posicao_enc",
+]
+FEATURES_CLASSIFICACAO = [
+    "gols", "assistencias", "xG", "passes_prog", "pct_passes",
+    "desarmes", "interceptacoes", "bloqueios", "cortes",
+    "chutes", "chutes_gol", "defesas_gk", "pct_defesas", "clean_sheets",
+    "idade", "amarelos", "vermelhos", "jogos",
+    "posicao_enc", "liga_enc", "avaliacao_fotmob",
+]
 
 
 def carregar_dados():
@@ -94,12 +104,7 @@ def fig_minutos_liga(df):
 
 
 def fig_correlacao(df):
-    cols = [
-        "minutos", "gols", "assistencias", "xG", "passes_prog", "pct_passes",
-        "desarmes", "interceptacoes", "cortes", "chutes", "chutes_gol",
-        "defesas_gk", "clean_sheets", "idade",
-    ]
-    corr = df[cols].corr()
+    corr = df[FEATURES_CLUSTER].drop(columns="posicao_enc").corr()
     fig, ax = plt.subplots(figsize=(12, 10))
     sns.heatmap(corr, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, square=True)
     ax.set_title("Correlação entre Features de Clusterização")
@@ -114,17 +119,12 @@ def preparar_cluster(df):
             df[col] = df[col].fillna(df[col].median())
         else:
             df[col] = df[col].fillna(0)
-    features = [
-        "minutos", "gols", "assistencias", "xG", "passes_prog", "pct_passes",
-        "desarmes", "interceptacoes", "cortes", "chutes", "chutes_gol",
-        "defesas_gk", "clean_sheets", "idade", "posicao_enc",
-    ]
-    X = StandardScaler().fit_transform(df[features])
-    return df, X, features
+    X = StandardScaler().fit_transform(df[FEATURES_CLUSTER])
+    return df, X
 
 
 def fig_elbow_silhouette(df):
-    df, X, _ = preparar_cluster(df.copy())
+    df, X = preparar_cluster(df.copy())
     k_range = range(2, 11)
     inertias, silhouettes = [], []
     for k in k_range:
@@ -148,8 +148,7 @@ def fig_elbow_silhouette(df):
 
 
 def fig_pca_clusters(df, k=3):
-    df = df.copy()
-    df, X, _ = preparar_cluster(df)
+    df, X = preparar_cluster(df.copy())
     df["cluster"] = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=10).fit_predict(X)
     pca = PCA(n_components=2, random_state=RANDOM_STATE)
     coords = pca.fit_transform(X)
@@ -165,18 +164,11 @@ def fig_pca_clusters(df, k=3):
 
 
 def fig_feature_importance(df):
-    feature_cols = [
-        "gols", "assistencias", "xG", "passes_prog", "pct_passes",
-        "desarmes", "interceptacoes", "bloqueios", "cortes",
-        "chutes", "chutes_gol", "defesas_gk", "pct_defesas", "clean_sheets",
-        "idade", "amarelos", "vermelhos", "jogos",
-        "posicao_enc", "liga_enc", "avaliacao_fotmob",
-    ]
-    X = StandardScaler().fit_transform(df[feature_cols].fillna(0))
+    X = StandardScaler().fit_transform(df[FEATURES_CLASSIFICACAO].fillna(0))
     y = df["target"]
     rf = RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=RANDOM_STATE)
     rf.fit(X, y)
-    imp = pd.Series(rf.feature_importances_, index=feature_cols).sort_values(ascending=False)
+    imp = pd.Series(rf.feature_importances_, index=FEATURES_CLASSIFICACAO).sort_values(ascending=False)
     fig, ax = plt.subplots(figsize=(10, 6))
     imp.head(10).plot(kind="barh", ax=ax, color="forestgreen")
     ax.set_title("Top 10 — Importância de Features (Random Forest)")
@@ -187,6 +179,8 @@ def fig_feature_importance(df):
 
 
 def main():
+    plt.style.use("seaborn-v0_8-whitegrid")
+    sns.set_palette("husl")
     FIGURAS.mkdir(parents=True, exist_ok=True)
     df = carregar_dados()
     fig_valor_mercado(df)
