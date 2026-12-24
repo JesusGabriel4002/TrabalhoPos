@@ -140,7 +140,7 @@ def gerar() -> Path:
         "deixar de identificar um paciente diabético implica risco clínico "
         "elevado. O conjunto Pima Indians Diabetes, do repositório UCI, contém "
         "768 registros femininos com atributos clínicos contínuos (glicose, "
-        "pressão arterial, IMC, insulina, espessura da pele, pedigrí de "
+        "pressão arterial, IMC, insulina, espessura da pele, pedigree de "
         "diabetes e idade) e o número de gestações, além do rótulo binário "
         "Outcome. Cerca de 34,9% das amostras pertencem à classe positiva, "
         "configurando desbalanceamento moderado que motiva validação "
@@ -166,7 +166,7 @@ def gerar() -> Path:
     )
     pdf.paragrafo(
         "A validação cruzada mitiga o viés de um único particionamento "
-        "arbitráio treino/teste e permite estimar a variância do erro de "
+        "arbitrário treino/teste e permite estimar a variância do erro de "
         "generalização (média ± desvio entre folds), tornando o desempenho "
         "reportado mais representativo. Complementarmente, reservou-se um "
         "hold-out estratificado de 20% (random_state=42) para matriz de "
