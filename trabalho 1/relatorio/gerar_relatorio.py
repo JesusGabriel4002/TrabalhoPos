@@ -8,6 +8,8 @@ from fpdf import FPDF
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,8 +51,10 @@ def gerar_confusion_matrix_fig(df):
         "idade", "amarelos", "vermelhos", "jogos",
         "posicao_enc", "liga_enc", "avaliacao_fotmob",
     ]
-    X = StandardScaler().fit_transform(df[feature_cols].fillna(0))
+    X = df[feature_cols].fillna(0)
     y = df["target"]
+    # Mesmos 5 folds da tabela de métricas: ninguém é previsto por um modelo que já o viu
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     modelos = {
         "Random Forest": RandomForestClassifier(
@@ -61,8 +65,7 @@ def gerar_confusion_matrix_fig(df):
         ),
     }
     for ax, (nome, modelo) in zip(axes, modelos.items()):
-        modelo.fit(X, y)
-        y_pred = modelo.predict(X)
+        y_pred = cross_val_predict(make_pipeline(StandardScaler(), modelo), X, y, cv=cv)
         cm = confusion_matrix(y, y_pred)
         disp = ConfusionMatrixDisplay(cm, display_labels=["Rotação (0)", "Titular (1)"])
         disp.plot(ax=ax, cmap="Blues", colorbar=False)
