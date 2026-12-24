@@ -38,9 +38,8 @@ class RelatorioPDF(FPDF):
         self.ln(2)
 
     def figura(self, caminho, w=170):
-        if Path(caminho).exists():
-            self.image(str(caminho), w=w)
-            self.ln(4)
+        self.image(str(caminho), w=w)
+        self.ln(4)
 
 
 def gerar_confusion_matrix_fig(df):

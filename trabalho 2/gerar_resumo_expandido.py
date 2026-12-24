@@ -55,8 +55,6 @@ class ResumoPDF(FPDF):
         self.ln(2)
 
     def figura(self, path: Path, w: float = 145) -> None:
-        if not path.exists():
-            return
         x = (self.w - w) / 2
         self.image(str(path), x=x, w=w)
         self.ln(2)

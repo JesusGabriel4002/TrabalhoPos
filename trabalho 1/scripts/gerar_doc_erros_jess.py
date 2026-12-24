@@ -33,8 +33,6 @@ def add_bullet(doc: Document, text: str) -> None:
 
 
 def add_image(doc: Document, path: Path, caption: str, width_cm: float = 14.5) -> None:
-    if not path.exists():
-        return
     doc.add_picture(str(path), width=Cm(width_cm))
     caption_p = doc.add_paragraph(caption)
     caption_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
