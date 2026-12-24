@@ -17,7 +17,6 @@ from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
     accuracy_score,
-    auc,
     classification_report,
     confusion_matrix,
     f1_score,
@@ -93,11 +92,9 @@ def carregar_dados(path: Path) -> tuple[pd.DataFrame, pd.Series, pd.DataFrame]:
 
 def construir_modelos() -> dict[str, Pipeline]:
     """Pipelines com imputação (e Min-Max no KNN) para evitar vazamento no CV."""
-    imputer = SimpleImputer(strategy="median")
-
     dt = Pipeline(
         steps=[
-            ("imputer", imputer),
+            ("imputer", SimpleImputer(strategy="median")),
             (
                 "clf",
                 DecisionTreeClassifier(
@@ -175,6 +172,7 @@ def avaliar_cv(
 
 
 def otimizar_hiperparametros(
+    modelos: dict[str, Pipeline],
     X_train: pd.DataFrame,
     y_train: pd.Series,
 ) -> dict[str, Pipeline]:
@@ -184,54 +182,29 @@ def otimizar_hiperparametros(
     )
 
     grids = {
-        "Árvore de Decisão": (
-            Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="median")),
-                    ("clf", DecisionTreeClassifier(random_state=RANDOM_STATE)),
-                ]
-            ),
-            {
-                "clf__criterion": ["gini", "entropy"],
-                "clf__max_depth": [3, 4, 5, 6, 8, None],
-                "clf__min_samples_leaf": [5, 10, 15, 20],
-                "clf__min_samples_split": [2, 10, 20],
-            },
-        ),
-        "Naive Bayes (Gaussiano)": (
-            Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="median")),
-                    ("clf", GaussianNB()),
-                ]
-            ),
-            {
-                "clf__var_smoothing": np.logspace(-11, -7, 5),
-            },
-        ),
-        "KNN": (
-            Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="median")),
-                    ("scaler", MinMaxScaler()),
-                    ("clf", KNeighborsClassifier()),
-                ]
-            ),
-            {
-                "clf__n_neighbors": list(range(3, 22, 2)),
-                "clf__metric": ["euclidean", "manhattan"],
-                "clf__weights": ["uniform", "distance"],
-            },
-        ),
+        "Árvore de Decisão": {
+            "clf__criterion": ["gini", "entropy"],
+            "clf__max_depth": [3, 4, 5, 6, 8, None],
+            "clf__min_samples_leaf": [5, 10, 15, 20],
+            "clf__min_samples_split": [2, 10, 20],
+        },
+        "Naive Bayes (Gaussiano)": {
+            "clf__var_smoothing": np.logspace(-11, -7, 5),
+        },
+        "KNN": {
+            "clf__n_neighbors": list(range(3, 22, 2)),
+            "clf__metric": ["euclidean", "manhattan"],
+            "clf__weights": ["uniform", "distance"],
+        },
     }
 
     melhores: dict[str, Pipeline] = {}
     resumo = []
 
-    for nome, (pipe, param_grid) in grids.items():
+    for nome, param_grid in grids.items():
         print(f"\n>>> GridSearchCV — {nome} (scoring=recall)")
         search = GridSearchCV(
-            pipe,
+            modelos[nome],
             param_grid=param_grid,
             scoring="recall",
             cv=cv,
@@ -448,7 +421,7 @@ def main() -> None:
 
     # 2) Otimização com foco em Recall
     print("\n--- Otimização de hiperparâmetros (scoring=recall) ---")
-    modelos_otim = otimizar_hiperparametros(X_train, y_train)
+    modelos_otim = otimizar_hiperparametros(modelos_base, X_train, y_train)
 
     print("\n--- Validação cruzada (modelos otimizados, no conjunto completo) ---")
     metricas_otim = avaliar_cv(modelos_otim, X, y)
