@@ -349,6 +349,7 @@ def plot_matriz_confusao(cm: np.ndarray, nome_modelo: str, path: Path) -> None:
         display_labels=["Não diabético (0)", "Diabético (1)"],
     )
     disp.plot(ax=ax, cmap="Blues", colorbar=False, values_format="d")
+    ax.grid(False)  # o tema whitegrid risca os números
     ax.set_title(f"Matriz de Confusão — {nome_modelo}\n(conjunto de teste)")
     fig.tight_layout()
     fig.savefig(path)
